@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Resume Roaster — Brutally Honest AI Feedback</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+<style>
+/* ═══════════════════════════════════════════════════════
+   RESET & TOKENS
+═══════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --void:      #03040a;
+  --deep:      #07090f;
+  --surface:   #0c0f1a;
+  --panel:     #111520;
+  --rim:       rgba(255,255,255,0.06);
+  --rim-hot:   rgba(255,100,50,0.5);
+  --fire:      #ff4d1a;
+  --ember:     #ff8c42;
+  --gold:      #f5c542;
+  --plasma:    #c084fc;
+  --ice:       #38bdf8;
+  --mint:      #34d399;
+  --text-1:    #f0ece4;
+  --text-2:    #9896a0;
+  --text-3:    #3d3b47;
+  --ff-display:'Bebas Neue', sans-serif;
+  --ff-serif:  'Instrument Serif', serif;
+  --ff-mono:   'Geist Mono', monospace;
+  --ff-body:   'Outfit', sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--void);
+  color: var(--text-1);
+  font-family: var(--ff-body);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ─── CUSTOM CURSOR ─── */
+#cursor {
+  position: fixed;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--fire);
+  pointer-events: none;
+  z-index: 9999;
+  transition: transform 0.15s ease, background 0.2s;
+  transform: translate(-50%,-50%);
+  mix-blend-mode: screen;
+}
+#cursor-ring {
+  position: fixed;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,77,26,0.5);
+  pointer-events: none;
+  z-index: 9998;
+  transition: transform 0.35s cubic-bezier(.25,.46,.45,.94), opacity 0.2s;
+  transform: translate(-50%,-50%);
+}
+
+/* ─── CANVAS BACKGROUND ─── */
+#bg-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ─── GRAIN OVERLAY ─── */
+.grain {
+  position: fixed;
+  inset: -50%;
+  width: 200%; height: 200%;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.028;
+  pointer-events: none;
+  z-index: 1;
+  animation: grainShift 0.5s steps(2) infinite;
+}
+@keyframes grainShift {
+  0%   { transform: translate(0,0); }
+  25%  { transform: translate(-1%,1%); }
+  50%  { transform: translate(1%,-1%); }
+  75%  { transform: translate(-1%,-1%); }
+  100% { transform: translate(1%,1%); }
+}
+
+/* ─── MAIN LAYOUT ─── */
+.page {
+  position: relative;
+  z-index: 10;
+  min-height: 100vh;
+  padding: 0 1.25rem 6rem;
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+/* ═══════════════════════════════════════════════════════
+   HERO HEADER
+═══════════════════════════════════════════════════════ */
+.hero {
+  padding: 5rem 0 3.5rem;
+  text-align: center;
+  position: relative;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--ff-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fire);
+  border: 1px solid rgba(255,77,26,0.25);
+  background: rgba(255,77,26,0.06);
+  padding: 0.45rem 1rem;
+  border-radius: 100px;
+  margin-bottom: 2rem;
+  animation: fadeDown 0.8s ease both;
+}
+.eyebrow-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--fire);
+  animation: pulse-fire 2s ease infinite;
+}
+@keyframes pulse-fire {
+  0%,100% { box-shadow: 0 0 0 0 rgba(255,77,26,0.7); }
+  50%      { box-shadow: 0 0 0 6px rgba(255,77,26,0); }
+}
+
+.hero-title {
+  font-family: var(--ff-display);
+  font-size: clamp(5rem, 15vw, 9.5rem);
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  animation: fadeDown 0.8s 0.1s ease both;
+  position: relative;
+}
+
+.title-resume {
+  display: block;
+  color: var(--text-1);
+  position: relative;
+}
+.title-resume::after {
+  content: '';
+  position: absolute;
+  bottom: -4px; left: 50%;
+  transform: translateX(-50%);
+  width: 60%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--fire), transparent);
+}
+.title-roaster {
+  display: block;
+  background: linear-gradient(135deg, var(--fire) 0%, var(--ember) 40%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 40px rgba(255,77,26,0.35));
+}
+
+.hero-sub {
+  font-family: var(--ff-serif);
+  font-style: italic;
+  font-size: 1.1rem;
+  color: var(--text-2);
+  margin-top: 1.5rem;
+  max-width: 420px;
+  margin-inline: auto;
+  line-height: 1.7;
+  animation: fadeDown 0.8s 0.2s ease both;
+}
+
+/* flame particles */
+.flames {
+  position: absolute;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+.flame {
+  width: 3px;
+  border-radius: 50% 50% 20% 20%;
+  animation: flameRise var(--dur) ease-in-out infinite;
+  transform-origin: bottom center;
+  opacity: 0;
+}
+@keyframes flameRise {
+  0%   { height: 0; opacity: 0; transform: scaleX(1) translateY(0); }
+  20%  { opacity: 0.8; }
+  80%  { opacity: 0.3; }
+  100% { height: var(--h); opacity: 0; transform: scaleX(0.3) translateY(-20px); }
+}
+
+@keyframes fadeDown {
+  from { opacity:0; transform:translateY(-16px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ═══════════════════════════════════════════════════════
+   INPUT SECTION
+═══════════════════════════════════════════════════════ */
+.input-section {
+  animation: fadeUp 0.8s 0.3s ease both;
+}
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(24px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* API key bar */
+.api-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--panel);
+  border: 1px solid var(--rim);
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+  margin-bottom: 1rem;
+  transition: border-color 0.3s;
+}
+.api-bar:focus-within { border-color: rgba(255,77,26,0.3); }
+.api-label {
+  font-family: var(--ff-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.api-input { flex: 1; background: none; border: none; outline: none; font-family: var(--ff-mono); font-size: 0.75rem; color: var(--text-2); }
+.api-input::placeholder { color: var(--text-3); }
+select.api-input option { background: #111520; color: #f0ece4; }
+.api-badge {
+  font-family: var(--ff-mono);
+  font-size: 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 100px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+  transition: all 0.3s;
+}
+.api-badge.mock { background:rgba(245,197,66,0.1); color:var(--gold); border:1px solid rgba(245,197,66,0.2); }
+.api-badge.live { background:rgba(52,211,153,0.1); color:var(--mint); border:1px solid rgba(52,211,153,0.2); }
+
+/* Textarea wrapper */
+.textarea-wrap {
+  position: relative;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--rim);
+  overflow: hidden;
+  transition: border-color 0.35s, box-shadow 0.35s;
+}
+.textarea-wrap:focus-within {
+  border-color: rgba(255,77,26,0.45);
+  box-shadow: 0 0 0 3px rgba(255,77,26,0.08), 0 0 60px rgba(255,77,26,0.06), inset 0 0 80px rgba(255,77,26,0.02);
+}
+.textarea-wrap::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 5%, rgba(255,77,26,0.4) 50%, transparent 95%);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.textarea-wrap:focus-within::before { opacity: 1; }
+
+.ta-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid var(--rim);
+}
+.ta-title {
+  font-family: var(--ff-mono);
+  font-size: 0.63rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ta-dots { display:flex; gap:5px; }
+.ta-dot {
+  width:9px; height:9px; border-radius:50%;
+}
+
+#resumeInput {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  outline: none;
+  resize: none;
+  font-family: var(--ff-mono);
+  font-size: 0.78rem;
+  line-height: 1.8;
+  color: var(--text-1);
+  padding: 1.25rem 1.25rem 1rem;
+  min-height: 260px;
+  caret-color: var(--fire);
+}
+#resumeInput::placeholder { color: var(--text-3); }
+.ta-footer {
+  display:flex; justify-content:space-between; align-items:center;
+  padding: 0.6rem 1.1rem;
+  border-top: 1px solid var(--rim);
+}
+.ta-count {
+  font-family: var(--ff-mono);
+  font-size: 0.62rem;
+  color: var(--text-3);
+}
+.ta-hint {
+  font-family: var(--ff-mono);
+  font-size: 0.62rem;
+  color: var(--text-3);
+  display:flex; align-items:center; gap:0.3rem;
+}
+
+/* ─── ANALYZE BUTTON ─── */
+.btn-wrap {
+  margin-top: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+#analyzeBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--ff-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.1em;
+  color: #fff;
+  background: linear-gradient(135deg, #ff4d1a, #ff8c42, #f5c542);
+  background-size: 200% 200%;
+  border: none;
+  cursor: none;
+  padding: 0.85rem 2.2rem;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 24px rgba(255,77,26,0.35), 0 0 0 1px rgba(255,77,26,0.3) inset;
+  animation: gradShift 4s ease infinite;
+}
+@keyframes gradShift {
+  0%,100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+#analyzeBtn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 60%);
+  pointer-events: none;
+}
+#analyzeBtn:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 12px 40px rgba(255,77,26,0.5), 0 0 80px rgba(255,77,26,0.15), 0 0 0 1px rgba(255,150,50,0.4) inset;
+}
+#analyzeBtn:active:not(:disabled) { transform: scale(0.98); }
+#analyzeBtn:disabled { opacity: 0.5; pointer-events: none; }
+
+.btn-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.25) 50%, transparent 60%);
+  transform: translateX(-100%);
+  animation: shimmer 2.5s ease infinite;
+}
+@keyframes shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* ═══════════════════════════════════════════════════════
+   DIVIDER
+═══════════════════════════════════════════════════════ */
+.divider {
+  position: relative;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rim), transparent);
+  margin: 3rem 0;
+}
+.divider-label {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  background: var(--void);
+  padding: 0 1rem;
+  font-family: var(--ff-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  color: var(--text-3);
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════════════
+   LOADING STATE
+═══════════════════════════════════════════════════════ */
+#loadingSection { display: none; }
+
+.loading-card {
+  background: var(--panel);
+  border: 1px solid var(--rim);
+  border-radius: 20px;
+  padding: 3.5rem 2rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.loading-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--fire), var(--ember), var(--gold), var(--ember), var(--fire));
+  background-size: 200% 100%;
+  animation: scanLine 1.5s linear infinite;
+}
+@keyframes scanLine {
+  from { background-position: 0% 0%; }
+  to   { background-position: 200% 0%; }
+}
+
+.fire-loader {
+  position: relative;
+  width: 60px; height: 60px;
+  margin: 0 auto 1.5rem;
+}
+.fire-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  animation: spinRing 1s linear infinite;
+}
+.fire-ring-1 { border-top-color: var(--fire); animation-duration: 1s; }
+.fire-ring-2 { inset: 6px; border-right-color: var(--ember); animation-duration: 1.4s; animation-direction: reverse; }
+.fire-ring-3 { inset: 13px; border-bottom-color: var(--gold); animation-duration: 1.8s; }
+@keyframes spinRing { to { transform: rotate(360deg); } }
+
+.fire-core {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  font-size: 1.4rem;
+  animation: coreFlicker 0.8s ease-in-out infinite alternate;
+}
+@keyframes coreFlicker { from { transform:translate(-50%,-50%) scale(1); } to { transform:translate(-50%,-50%) scale(1.2); filter:brightness(1.3); } }
+
+.loading-title {
+  font-family: var(--ff-display);
+  font-size: 1.8rem;
+  letter-spacing: 0.05em;
+  color: var(--text-1);
+  margin-bottom: 0.5rem;
+}
+.loading-sub {
+  font-family: var(--ff-mono);
+  font-size: 0.7rem;
+  color: var(--text-3);
+  letter-spacing: 0.1em;
+  animation: textCycle 2s ease-in-out infinite;
+}
+@keyframes textCycle { 0%,100% {opacity:0.4;} 50% {opacity:1;} }
+
+.loading-progress {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 1.5rem;
+}
+.lp-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255,77,26,0.2);
+  overflow: hidden;
+}
+.lp-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--fire), var(--gold));
+  animation: barPulse var(--d) ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+@keyframes barPulse {
+  0%,100% { width: 20%; opacity: 0.3; }
+  50%      { width: 100%; opacity: 1; }
+}
+
+/* ═══════════════════════════════════════════════════════
+   RESULTS
+═══════════════════════════════════════════════════════ */
+#resultsSection { display: none; }
+
+.results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+.results-title {
+  font-family: var(--ff-display);
+  font-size: 2rem;
+  letter-spacing: 0.05em;
+  background: linear-gradient(90deg, var(--text-1), var(--text-2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.result-mode {
+  font-family: var(--ff-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.8rem;
+  border-radius: 100px;
+}
+.result-mode.mock { background:rgba(245,197,66,0.08); color:var(--gold); border:1px solid rgba(245,197,66,0.2); }
+.result-mode.ai   { background:rgba(52,211,153,0.08); color:var(--mint); border:1px solid rgba(52,211,153,0.2); }
+
+/* ─── RESULT CARDS ─── */
+.rcard {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--rim);
+  background: var(--panel);
+  overflow: hidden;
+  margin-bottom: 1rem;
+  animation: cardReveal 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+.rcard:nth-child(1) { animation-delay: 0.05s; }
+.rcard:nth-child(2) { animation-delay: 0.15s; }
+.rcard:nth-child(3) { animation-delay: 0.25s; }
+.rcard:nth-child(4) { animation-delay: 0.35s; }
+
+@keyframes cardReveal {
+  from { opacity:0; transform:translateY(30px) scale(0.97); }
+  to   { opacity:1; transform:translateY(0) scale(1); }
+}
+
+/* Left accent bar */
+.rcard::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--card-accent, var(--fire));
+  border-radius: 3px 0 0 3px;
+}
+
+/* Top glow line */
+.rcard::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 3px; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--card-accent, var(--fire)) 0%, transparent 60%);
+  opacity: 0.5;
+}
+
+.rcard-inner { padding: 1.5rem 1.5rem 1.5rem 1.75rem; }
+
+.rcard-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+.rcard-icon-wrap {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  display: flex; align-items:center; justify-content:center;
+  flex-shrink: 0;
+  background: var(--card-icon-bg, rgba(255,77,26,0.1));
+  border: 1px solid var(--card-icon-border, rgba(255,77,26,0.2));
+}
+.rcard-label {
+  font-family: var(--ff-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.rcard-title {
+  font-family: var(--ff-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.05em;
+  color: var(--card-accent, var(--fire));
+  line-height: 1.1;
+}
+
+/* ── Roast card ── */
+.roast-quote {
+  position: relative;
+  font-family: var(--ff-serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  line-height: 1.8;
+  color: var(--gold);
+  padding: 1.1rem 1.25rem 1.1rem 2.25rem;
+  background: rgba(245,197,66,0.04);
+  border-radius: 10px;
+  border: 1px solid rgba(245,197,66,0.1);
+}
+.roast-quote::before {
+  content: '"';
+  position: absolute;
+  top: -0.3rem; left: 0.6rem;
+  font-size: 3.5rem;
+  line-height: 1;
+  color: rgba(245,197,66,0.25);
+  font-family: var(--ff-serif);
+  pointer-events: none;
+}
+
+/* ── Skills card ── */
+.skills-group { margin-bottom: 1rem; }
+.skills-group:last-child { margin-bottom:0; }
+.sg-label {
+  font-family: var(--ff-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 0.6rem;
+}
+.tags-wrap { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tag {
+  font-family: var(--ff-mono);
+  font-size: 0.68rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 100px;
+  border: 1px solid;
+  letter-spacing: 0.05em;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.tag:hover { transform:translateY(-1px); }
+.tag.miss { background:rgba(239,68,68,0.06); color:#fca5a5; border-color:rgba(239,68,68,0.2); }
+.tag.miss:hover { box-shadow:0 4px 12px rgba(239,68,68,0.2); }
+.tag.has  { background:rgba(52,211,153,0.06); color:var(--mint);  border-color:rgba(52,211,153,0.2); }
+.tag.has:hover  { box-shadow:0 4px 12px rgba(52,211,153,0.2); }
+
+/* ── Improvements ── */
+.imp-item {
+  display: flex;
+  gap: 0.85rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--rim);
+  align-items: flex-start;
+}
+.imp-item:last-child { border-bottom:none; padding-bottom:0; }
+.imp-num {
+  font-family: var(--ff-mono);
+  font-size: 0.62rem;
+  color: var(--plasma);
+  padding-top: 0.15rem;
+  flex-shrink: 0;
+  letter-spacing: 0.05em;
+  min-width: 22px;
+}
+.imp-text {
+  font-size: 0.875rem;
+  color: #b8b4c4;
+  line-height: 1.65;
+}
+
+/* ── Roadmap ── */
+.road-item {
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+  padding-bottom: 1.25rem;
+}
+.road-item:last-child { padding-bottom:0; }
+.road-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 36px;
+}
+.road-node {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--fire), var(--ember));
+  display: flex; align-items:center; justify-content:center;
+  font-family: var(--ff-mono);
+  font-size: 0.62rem;
+  color: white;
+  font-weight: 500;
+  flex-shrink: 0;
+  box-shadow: 0 0 12px rgba(255,77,26,0.3);
+}
+.road-line {
+  flex: 1;
+  width: 1px;
+  background: linear-gradient(to bottom, rgba(255,77,26,0.3), transparent);
+  margin-top: 4px;
+}
+.road-content {
+  flex: 1;
+  padding: 0.05rem 0 0 0.85rem;
+}
+.road-text {
+  font-size: 0.875rem;
+  color: #b8b4c4;
+  line-height: 1.65;
+}
+
+/* ═══════════════════════════════════════════════════════
+   UTILITY
+═══════════════════════════════════════════════════════ */
+.hidden { display: none !important; }
+
+/* ─── FLOATING EMBER PARTICLES ─── */
+.ember-particle {
+  position: fixed;
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: var(--fire);
+  pointer-events: none;
+  z-index: 5;
+  animation: emberFloat linear forwards;
+  opacity: 0;
+}
+@keyframes emberFloat {
+  0%   { opacity:0.9; transform:translateY(0) scale(1); }
+  100% { opacity:0; transform:translateY(-120px) scale(0); }
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #1a1c28; border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background: #2a2c3a; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width:600px) {
+  .hero-title { font-size: 5rem; }
+  #analyzeBtn { width:100%; justify-content:center; }
+  .btn-wrap { flex-direction:column; align-items:stretch; }
+}
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- Animated canvas bg -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- Film grain -->
+<div class="grain"></div>
+
+<div class="page">
+
+  <!-- ═══ HERO ═══ -->
+  <header class="hero">
+    <div class="hero-eyebrow">
+      <span class="eyebrow-dot"></span>
+      AI-Powered Career Intelligence
+    </div>
+
+    <h1 class="hero-title">
+      <span class="title-resume">RESUME</span>
+      <span class="title-roaster">ROASTER</span>
+    </h1>
+
+    <p class="hero-sub">
+      Paste your résumé. Receive <em>brutally honest</em> AI feedback on your skills, gaps, and the career path that awaits — if you're brave enough.
+    </p>
+  </header>
+
+  <!-- ═══ INPUT ═══ -->
+  <section class="input-section">
+
+    <!-- Provider + API Key -->
+    <div class="api-bar" style="flex-wrap:wrap;gap:0.6rem;">
+      <span class="api-label">⌗ PROVIDER</span>
+      <select id="providerSelect" class="api-input" style="max-width:160px;cursor:pointer;background:transparent;">
+        <option value="mock">Mock AI (no key needed)</option>
+        <option value="gemini">Google Gemini 2.5 Flash</option>
+        <option value="openrouter">OpenRouter (fallback)</option>
+      </select>
+      <input id="apiKey" class="api-input" type="password" placeholder="Paste your API key here…" style="min-width:180px;flex:1;"/>
+      <span class="api-badge mock" id="apiBadge">MOCK</span>
+    </div>
+    <div id="keyHint" style="font-family:var(--ff-mono);font-size:0.6rem;color:var(--text-3);margin-bottom:0.75rem;padding-left:0.25rem;letter-spacing:0.06em;"></div>
+
+    <!-- Resume textarea -->
+    <div class="textarea-wrap">
+      <div class="ta-header">
+        <div class="ta-title">
+          <div class="ta-dots">
+            <div class="ta-dot" style="background:#ff5f57;"></div>
+            <div class="ta-dot" style="background:#febc2e;"></div>
+            <div class="ta-dot" style="background:#28c840;"></div>
+          </div>
+          <span style="margin-left:0.4rem;">resume.txt</span>
+        </div>
+        <span style="font-family:var(--ff-mono);font-size:0.6rem;color:var(--text-3);letter-spacing:0.1em;">UTF-8 · PLAIN TEXT</span>
+      </div>
+
+      <textarea
+        id="resumeInput"
+        placeholder="Paste your full resume here…
+
+─────────────────────────────────────────────
+Jane Smith  |  Senior Product Designer
+jane@email.com  ·  linkedin.com/in/janesmith
+
+EXPERIENCE
+Product Designer — Acme Corp (2021–Present)
+• Redesigned onboarding flow, improving conversion 32%
+• Led design system used by 12 squads
+
+SKILLS
+Figma, Sketch, User Research, Prototyping, CSS
+─────────────────────────────────────────────
+
+The AI will detect your role, skills, and gaps."
+      ></textarea>
+
+      <div class="ta-footer">
+        <span class="ta-count" id="charCount">0 chars · 0 words</span>
+        <span class="ta-hint">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Never stored
+        </span>
+      </div>
+    </div>
+
+    <!-- Button row -->
+    <div class="btn-wrap">
+      <button id="analyzeBtn" onclick="handleAnalyze()">
+        <div class="btn-shimmer"></div>
+        <span id="btnIcon">🔥</span>
+        <span id="btnText">ROAST MY RESUME</span>
+      </button>
+    </div>
+
+  </section>
+
+  <!-- ═══ DIVIDER ═══ -->
+  <div class="divider"><span class="divider-label">Analysis Output</span></div>
+
+  <!-- ═══ LOADING ═══ -->
+  <div id="loadingSection">
+    <div class="loading-card">
+      <div class="fire-loader">
+        <div class="fire-ring fire-ring-1"></div>
+        <div class="fire-ring fire-ring-2"></div>
+        <div class="fire-ring fire-ring-3"></div>
+        <div class="fire-core">🔥</div>
+      </div>
+      <div class="loading-title" id="loadingTitle">ANALYZING</div>
+      <div class="loading-sub" id="loadingSub">READING BETWEEN THE LINES</div>
+      <div class="loading-progress" style="margin-top:1.75rem;">
+        <div class="lp-bar" style="width:80px;--d:1.2s;--delay:0s;"><div class="lp-bar-fill"></div></div>
+        <div class="lp-bar" style="width:50px;--d:1.2s;--delay:0.3s;"><div class="lp-bar-fill"></div></div>
+        <div class="lp-bar" style="width:120px;--d:1.2s;--delay:0.6s;"><div class="lp-bar-fill"></div></div>
+        <div class="lp-bar" style="width:60px;--d:1.2s;--delay:0.9s;"><div class="lp-bar-fill"></div></div>
+        <div class="lp-bar" style="width:90px;--d:1.2s;--delay:1.2s;"><div class="lp-bar-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ RESULTS ═══ -->
+  <div id="resultsSection">
+
+    <div class="results-header">
+      <span class="results-title">DIAGNOSIS</span>
+      <span class="result-mode mock" id="resultMode">MOCK AI</span>
+    </div>
+
+    <!-- 🔥 Roast -->
+    <div class="rcard" style="--card-accent:var(--fire);--card-icon-bg:rgba(255,77,26,0.08);--card-icon-border:rgba(255,77,26,0.2);">
+      <div class="rcard-inner">
+        <div class="rcard-head">
+          <div class="rcard-icon-wrap">
+            <i data-lucide="flame" style="width:18px;height:18px;color:var(--fire);"></i>
+          </div>
+          <div>
+            <div class="rcard-label">Section 01</div>
+            <div class="rcard-title">THE ROAST</div>
+          </div>
+        </div>
+        <div class="roast-quote" id="roastText"></div>
+      </div>
+    </div>
+
+    <!-- 🧩 Skills Gap -->
+    <div class="rcard" style="--card-accent:#f87171;--card-icon-bg:rgba(239,68,68,0.08);--card-icon-border:rgba(239,68,68,0.2);">
+      <div class="rcard-inner">
+        <div class="rcard-head">
+          <div class="rcard-icon-wrap">
+            <i data-lucide="radar" style="width:18px;height:18px;color:#f87171;"></i>
+          </div>
+          <div>
+            <div class="rcard-label">Section 02</div>
+            <div class="rcard-title" style="color:#f87171;">SKILLS RADAR</div>
+          </div>
+        </div>
+        <div class="skills-group">
+          <div class="sg-label">⚠ Missing / Weak Skills</div>
+          <div class="tags-wrap" id="skillsMissing"></div>
+        </div>
+        <div class="skills-group">
+          <div class="sg-label">✓ Detected in Résumé</div>
+          <div class="tags-wrap" id="skillsFound"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✅ Improvements -->
+    <div class="rcard" style="--card-accent:var(--plasma);--card-icon-bg:rgba(192,132,252,0.08);--card-icon-border:rgba(192,132,252,0.2);">
+      <div class="rcard-inner">
+        <div class="rcard-head">
+          <div class="rcard-icon-wrap">
+            <i data-lucide="sparkles" style="width:18px;height:18px;color:var(--plasma);"></i>
+          </div>
+          <div>
+            <div class="rcard-label">Section 03</div>
+            <div class="rcard-title" style="color:var(--plasma);">IMPROVEMENTS</div>
+          </div>
+        </div>
+        <div id="improvementsList"></div>
+      </div>
+    </div>
+
+    <!-- 🗺 Career Roadmap -->
+    <div class="rcard" style="--card-accent:var(--mint);--card-icon-bg:rgba(52,211,153,0.08);--card-icon-border:rgba(52,211,153,0.2);">
+      <div class="rcard-inner">
+        <div class="rcard-head">
+          <div class="rcard-icon-wrap">
+            <i data-lucide="milestone" style="width:18px;height:18px;color:var(--mint);"></i>
+          </div>
+          <div>
+            <div class="rcard-label">Section 04</div>
+            <div class="rcard-title" style="color:var(--mint);">CAREER ROADMAP</div>
+          </div>
+        </div>
+        <div id="roadmapList"></div>
+      </div>
+    </div>
+
+  </div><!-- /results -->
+
+  <footer style="text-align:center;padding-top:3rem;font-family:var(--ff-mono);font-size:0.6rem;color:var(--text-3);letter-spacing:0.12em;">
+    RESUME ROASTER · FOR EDUCATIONAL PURPOSES ONLY · FEEDBACK IS AI-GENERATED
+  </footer>
+
+</div><!-- /page -->
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   CANVAS BACKGROUND — Particle field + mesh lines
+═══════════════════════════════════════════════════════ */
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles, mouse = {x: -999, y: -999};
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  class Particle {
+    constructor() { this.reset(); }
+    reset() {
+      this.x  = Math.random() * W;
+      this.y  = Math.random() * H;
+      this.vx = (Math.random() - 0.5) * 0.25;
+      this.vy = (Math.random() - 0.5) * 0.25;
+      this.r  = Math.random() * 1.2 + 0.3;
+      this.alpha = Math.random() * 0.4 + 0.05;
+      const t = Math.random();
+      if (t < 0.5)      this.color = `rgba(255,77,26,${this.alpha})`;
+      else if (t < 0.75) this.color = `rgba(192,132,252,${this.alpha})`;
+      else               this.color = `rgba(56,189,248,${this.alpha * 0.6})`;
+    }
+    update() {
+      this.x += this.vx; this.y += this.vy;
+      if (this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset();
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.fill();
+    }
+  }
+
+  function init() {
+    resize();
+    particles = Array.from({length: 90}, () => new Particle());
+  }
+
+  function drawConnections() {
+    const maxDist = 130;
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const d  = Math.sqrt(dx*dx + dy*dy);
+        if (d < maxDist) {
+          const a = (1 - d/maxDist) * 0.07;
+          ctx.strokeStyle = `rgba(255,77,26,${a})`;
+          ctx.lineWidth = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function drawMouseGlow() {
+    const grd = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 180);
+    grd.addColorStop(0, 'rgba(255,77,26,0.04)');
+    grd.addColorStop(1, 'transparent');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, W, H);
+    drawMouseGlow();
+    drawConnections();
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', () => { resize(); particles.forEach(p=>p.reset()); });
+  window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+  init(); loop();
+})();
+
+/* ═══════════════════════════════════════════════════════
+   CUSTOM CURSOR
+═══════════════════════════════════════════════════════ */
+(function() {
+  const dot  = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  let rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    dot.style.left = e.clientX + 'px';
+    dot.style.top  = e.clientY + 'px';
+    setTimeout(() => {
+      ring.style.left = e.clientX + 'px';
+      ring.style.top  = e.clientY + 'px';
+    }, 80);
+  });
+
+  document.querySelectorAll('button, a, textarea, input').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      dot.style.transform  = 'translate(-50%,-50%) scale(2)';
+      ring.style.transform = 'translate(-50%,-50%) scale(1.5)';
+      ring.style.opacity   = '0.5';
+    });
+    el.addEventListener('mouseleave', () => {
+      dot.style.transform  = 'translate(-50%,-50%) scale(1)';
+      ring.style.transform = 'translate(-50%,-50%) scale(1)';
+      ring.style.opacity   = '1';
+    });
+  });
+})();
+
+/* ═══════════════════════════════════════════════════════
+   EMBER PARTICLES on click
+═══════════════════════════════════════════════════════ */
+document.addEventListener('click', e => {
+  for (let i = 0; i < 8; i++) {
+    const el = document.createElement('div');
+    el.className = 'ember-particle';
+    el.style.cssText = `
+      left:${e.clientX}px; top:${e.clientY}px;
+      animation-duration:${0.6 + Math.random() * 0.6}s;
+      background:${Math.random()>0.5?'#ff4d1a':'#f5c542'};
+      transform:translate(${(Math.random()-0.5)*40}px,0);
+    `;
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+});
+
+/* ═══════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════ */
+const $ = id => document.getElementById(id);
+
+// char / word counter
+$('resumeInput').addEventListener('input', () => {
+  const v = $('resumeInput').value;
+  const chars = v.length;
+  const words = v.trim() ? v.trim().split(/\s+/).length : 0;
+  $('charCount').textContent = `${chars.toLocaleString()} chars · ${words.toLocaleString()} words`;
+});
+
+// Provider / badge update
+const hints = {
+  mock:       '',
+  gemini:     'Free key → aistudio.google.com  ·  Format: AIza…',
+  openrouter: 'Free key → openrouter.ai/keys  ·  Format: sk-or-v1-…',
+};
+function updateBadge() {
+  const prov = $('providerSelect').value;
+  const key  = $('apiKey').value.trim();
+  const live = prov !== 'mock' && key.length > 10;
+  const b = $('apiBadge');
+  if (prov === 'mock')  { b.textContent = 'MOCK';       b.className = 'api-badge mock'; }
+  else if (live)        { b.textContent = 'LIVE';       b.className = 'api-badge live'; }
+  else                  { b.textContent = 'KEY NEEDED'; b.className = 'api-badge mock'; }
+  $('keyHint').textContent = hints[prov] || '';
+  $('apiKey').style.display = prov === 'mock' ? 'none' : '';
+}
+$('providerSelect').addEventListener('change', updateBadge);
+$('apiKey').addEventListener('input', updateBadge);
+updateBadge();
+
+/* ═══════════════════════════════════════════════════════
+   LOADING MESSAGES
+═══════════════════════════════════════════════════════ */
+const messages = [
+  ['ANALYZING', 'READING BETWEEN THE LINES'],
+  ['JUDGING', 'THIS MAY STING A LITTLE'],
+  ['PROCESSING', 'CONSULTING THE CAREER ORACLE'],
+  ['DIAGNOSING', 'COUNTING YOUR BUZZWORDS'],
+  ['COMPUTING', 'PREPARING BRUTAL HONESTY'],
+];
+let msgTimer;
+function startLoading() {
+  let i = 0;
+  msgTimer = setInterval(() => {
+    i = (i+1) % messages.length;
+    $('loadingTitle').textContent = messages[i][0];
+    $('loadingSub').textContent   = messages[i][1];
+  }, 1800);
+}
+function stopLoading() { clearInterval(msgTimer); }
+
+/* ═══════════════════════════════════════════════════════
+   RENDER RESULTS
+═══════════════════════════════════════════════════════ */
+function renderResults(data, isAI, providerLabel) {
+  // Roast
+  $('roastText').textContent = data.roast || 'No roast available.';
+
+  // Skills
+  $('skillsMissing').innerHTML = '';
+  $('skillsFound').innerHTML   = '';
+  (data.skills_gap?.missing || []).forEach(s => {
+    const t = document.createElement('span');
+    t.className = 'tag miss'; t.textContent = s;
+    $('skillsMissing').appendChild(t);
+  });
+  (data.skills_gap?.found || []).forEach(s => {
+    const t = document.createElement('span');
+    t.className = 'tag has'; t.textContent = s;
+    $('skillsFound').appendChild(t);
+  });
+
+  // Improvements
+  $('improvementsList').innerHTML = '';
+  (data.improvements || []).forEach((item, i) => {
+    const d = document.createElement('div');
+    d.className = 'imp-item';
+    d.innerHTML = `<span class="imp-num">${String(i+1).padStart(2,'0')}</span><span class="imp-text">${item}</span>`;
+    $('improvementsList').appendChild(d);
+  });
+
+  // Roadmap
+  $('roadmapList').innerHTML = '';
+  (data.career_roadmap || []).forEach((step, i) => {
+    const isLast = i === (data.career_roadmap.length - 1);
+    const d = document.createElement('div');
+    d.className = 'road-item';
+    d.innerHTML = `
+      <div class="road-left">
+        <div class="road-node">${String(i+1).padStart(2,'0')}</div>
+        ${isLast ? '' : '<div class="road-line"></div>'}
+      </div>
+      <div class="road-content"><div class="road-text">${step}</div></div>
+    `;
+    $('roadmapList').appendChild(d);
+  });
+
+  // Mode badge
+  const rb = $('resultMode');
+  rb.textContent = providerLabel || (isAI ? 'AI' : 'MOCK AI');
+  rb.className   = 'result-mode ' + (isAI ? 'ai' : 'mock');
+
+  lucide.createIcons();
+}
+
+/* ═══════════════════════════════════════════════════════
+   MOCK AI ENGINE
+═══════════════════════════════════════════════════════ */
+function mockAnalyze(text) {
+  const t = text.toLowerCase();
+  const techSkills = ['python','javascript','typescript','java','c++','go','rust','react','vue','angular','node','django','flask','fastapi','spring','docker','kubernetes','aws','gcp','azure','sql','mongodb','postgres','redis','graphql','rest','git','ci/cd','terraform','linux','figma','sketch'];
+  const found   = techSkills.filter(s => t.includes(s));
+  const missing = techSkills.filter(s => !t.includes(s)).slice(0,8);
+
+  const hasNumbers = /\d+%|\d+x|\$\d+|\d+\s*(users|customers|requests|transactions|ms|seconds)/i.test(text);
+  const hasLinkedIn = t.includes('linkedin');
+  const hasGithub   = t.includes('github');
+  const hasSummary  = t.includes('summary')||t.includes('objective')||t.includes('profile');
+  const wordCount   = text.trim().split(/\s+/).length;
+
+  const roastPool = [
+    `Your résumé reads like it was written by a committee of HR managers in 2011, seasoned with a light drizzle of LinkedIn buzzwords. You've used "${found[0]||'your skill'}" without a single number to prove you actually used it — which is the professional equivalent of claiming to be a chef and never mentioning a dish you cooked.`,
+    `This résumé has all the personality of a Terms & Conditions page. It's technically complete, vaguely threatening, and nobody reads it voluntarily. You've listed responsibilities like you were paid by the vague verb — 'collaborated', 'assisted', 'supported'. Supported what? A soufflé?`,
+    `Bold of you to submit this. There are ${wordCount} words here and exactly zero metrics. You apparently worked somewhere, did some things, and survived. Congratulations. Unfortunately, recruiters need receipts, not participation trophies.`,
+  ];
+
+  const improvements = [];
+  if (!hasNumbers)   improvements.push('Quantify every achievement — swap "improved performance" for "reduced load time by 47%, handling 2M daily requests." Numbers are the only language that matters.');
+  if (!hasLinkedIn)  improvements.push('Add your LinkedIn URL prominently. Recruiters will search you anyway — own the narrative before they find your 2014 profile photo.');
+  if (!hasGithub && found.length > 0) improvements.push('Link a GitHub profile. Live, shipping code demolishes any amount of résumé wordsmithery — show, don\'t tell.');
+  if (!hasSummary)   improvements.push('Add a 2-line punchy professional summary at the top. It\'s your billboard — use it before they scroll past.');
+  if (wordCount < 150) improvements.push('This résumé is dangerously thin. Expand each role with 3–5 specific bullets tied to real outcomes.');
+  if (wordCount > 700) improvements.push('Trim to one page if you have under 10 years of experience. Brevity signals clarity of thought.');
+  improvements.push('Replace weak verbs (worked on, helped, assisted) with power verbs: Architected, Shipped, Scaled, Reduced, Drove, Led.');
+  improvements.push('Run your résumé through an ATS scanner before each application — keyword matching determines if a human ever sees it.');
+  improvements.push('Tailor the top third of your résumé for every application. Generic résumés get generic outcomes.');
+
+  const roadmap = [
+    'Week 1–2: Rewrite every bullet using STAR format (Situation → Task → Action → Result) with hard numbers.',
+    `Month 1: Ship 2 portfolio projects using ${missing.slice(0,2).map(s=>s.charAt(0).toUpperCase()+s.slice(1)).join(' and ')||'in-demand technologies'} — deploy publicly and document them.`,
+    'Month 1–2: Rebuild your LinkedIn from scratch — headline, about section, featured work, and 3 peer recommendations.',
+    `Month 2–3: Complete one recognized certification in ${missing[0]||'a high-demand domain'} (AWS, GCP, Certified Kubernetes, etc.).`,
+    'Month 3–4: Start targeted outreach — 5 applications/week with tailored résumés, not 50 spray-and-pray submissions.',
+    'Month 4–6: Contribute to 2 open source projects in your domain. It demonstrates collaboration and ships code under your GitHub name.',
+    'Ongoing: Connect with 3 relevant professionals per week via thoughtful, specific LinkedIn messages — not "I\'d love to connect."',
+  ];
+
+  return {
+    roast: roastPool[Math.floor(Math.random() * roastPool.length)],
+    skills_gap: {
+      missing: missing.map(s => s.charAt(0).toUpperCase()+s.slice(1)),
+      found:   found.slice(0,9).map(s => s.charAt(0).toUpperCase()+s.slice(1)),
+    },
+    improvements: improvements.slice(0,6),
+    career_roadmap: roadmap,
+  };
+}
+
+/* ═══════════════════════════════════════════════════════
+   SHARED PROMPT
+═══════════════════════════════════════════════════════ */
+const SYSTEM_PROMPT = `You are a brutally honest, witty senior career coach. Analyze the resume and respond ONLY with a valid JSON object — no markdown fences, no extra text — using this exact shape:
+{"roast":"2-3 sentence witty but constructive roast","skills_gap":{"missing":["5-8 important skills NOT in resume"],"found":["skills detected in resume"]},"improvements":["5-6 specific actionable tips"],"career_roadmap":["5-7 concrete steps with timeframes"]}`;
+
+function parseAIJson(raw) {
+  return JSON.parse(raw.replace(/```json|```/g, '').trim());
+}
+
+/* ═══════════════════════════════════════════════════════
+   GOOGLE GEMINI 2.5 FLASH
+═══════════════════════════════════════════════════════ */
+async function callGemini(apiKey, resume) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      contents: [{ parts: [{ text: `Analyze this resume:\n\n${resume}` }] }],
+      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1200 },
+    })
+  });
+  if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e?.error?.message || `Gemini HTTP ${res.status}`); }
+  const d = await res.json();
+  const raw = d?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  if (!raw) throw new Error('Gemini returned empty response');
+  return parseAIJson(raw);
+}
+
+/* ═══════════════════════════════════════════════════════
+   OPENROUTER (free-tier fallback)
+   Model: google/gemini-2.0-flash-exp:free  (free quota)
+═══════════════════════════════════════════════════════ */
+async function callOpenRouter(apiKey, resume) {
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`,
+      'HTTP-Referer': window.location.href,
+      'X-Title': 'Resume Roaster',
+    },
+    body: JSON.stringify({
+      model: 'google/gemini-2.0-flash-exp:free',
+      max_tokens: 1200,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user',   content: `Analyze this resume:\n\n${resume}` },
+      ],
+    })
+  });
+  if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e?.error?.message || `OpenRouter HTTP ${res.status}`); }
+  const d = await res.json();
+  const raw = d?.choices?.[0]?.message?.content || '';
+  if (!raw) throw new Error('OpenRouter returned empty response');
+  return parseAIJson(raw);
+}
+
+/* ═══════════════════════════════════════════════════════
+   MAIN HANDLER
+═══════════════════════════════════════════════════════ */
+async function handleAnalyze() {
+  const resume   = $('resumeInput').value.trim();
+  const provider = $('providerSelect').value;
+  const apiKey   = $('apiKey').value.trim();
+
+  // Validate resume
+  if (!resume || resume.length < 40) {
+    $('resumeInput').focus();
+    const wrap = document.querySelector('.textarea-wrap');
+    wrap.style.borderColor = 'rgba(239,68,68,0.6)';
+    wrap.style.boxShadow   = '0 0 0 3px rgba(239,68,68,0.1)';
+    setTimeout(() => { wrap.style.borderColor=''; wrap.style.boxShadow=''; }, 2000);
+    return;
+  }
+
+  // UI → loading
+  $('analyzeBtn').disabled = true;
+  $('resultsSection').style.display = 'none';
+  $('loadingSection').style.display = 'block';
+  startLoading();
+
+  const useAI  = provider !== 'mock' && apiKey.length > 10;
+  const minWait = useAI ? 500 : 2000;
+  let result, isAI = false, providerLabel = 'MOCK AI';
+
+  try {
+    let apiCall;
+    if (provider === 'gemini' && apiKey)      { apiCall = callGemini(apiKey, resume);     providerLabel = 'GEMINI 2.5 FLASH'; }
+    else if (provider === 'openrouter' && apiKey) { apiCall = callOpenRouter(apiKey, resume); providerLabel = 'OPENROUTER'; }
+    else throw new Error('no provider / key');
+
+    const [r] = await Promise.all([apiCall, new Promise(res => setTimeout(res, minWait))]);
+    result = r; isAI = true;
+  } catch (err) {
+    console.warn('AI unavailable, using mock engine:', err.message);
+    await new Promise(res => setTimeout(res, minWait));
+    result = mockAnalyze(resume);
+    providerLabel = 'MOCK AI';
+  }
+
+  stopLoading();
+  $('loadingSection').style.display = 'none';
+  renderResults(result, isAI, providerLabel);
+  $('resultsSection').style.display = 'block';
+  $('analyzeBtn').disabled = false;
+
+  setTimeout(() => {
+    $('resultsSection').scrollIntoView({ behavior:'smooth', block:'start' });
+  }, 120);
+}
+
+// Init icons
+document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+lucide.createIcons();
+</script>
+</body>
+</html>
